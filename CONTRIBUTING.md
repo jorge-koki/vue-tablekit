@@ -65,10 +65,15 @@ GitHub, que es lo que hace innecesario versionar `dist/`.
 2. `npm run verify` — tipos, tests, formato y build de la librería.
 3. `npm pack --dry-run` para leer el contenido exacto del paquete antes de mandarlo.
 4. Etiquetar y empujar: `git tag v0.2.0 && git push --tags`.
+5. Aprobar la versión preparada con 2FA, en npmjs.com o con `npm stage approve <id>`.
 
 El workflow [`release.yml`](./.github/workflows/release.yml) se dispara con el tag, verifica que el
-tag y `package.json` digan lo mismo, vuelve a correr todo y publica. Necesita un secreto `NPM_TOKEN`
-en el repositorio; sin él, el paso de publicación falla y hay que hacerlo a mano con `npm publish`.
+tag y `package.json` digan lo mismo, vuelve a correr todo y **prepara** la versión en npm con
+`npm stage publish`: queda esperando aprobación y no se hace pública hasta el paso 5. No usa tokens:
+npm confía en el workflow por Trusted Publisher (npmjs.com → vue-tablekit → Settings, repositorio
+`jorge-koki/vue-tablekit`, workflow `release.yml`, permiso «npm stage publish»). Una conexión nueva
+vence si no se usa para publicar en sus primeros 2 días: si hubo que crearla otra vez, conviene
+hacerlo justo antes de empujar el tag.
 
 **El README que se ve en npm es una foto del momento de publicar**, no se actualiza solo: corregir un
 texto de la portada solo llega al registro con la versión siguiente. En GitHub, en cambio, se

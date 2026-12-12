@@ -1,10 +1,14 @@
 name: Release
 
-# Publica en npm cuando se empuja un tag `vX.Y.Z`. No corre en `main`: publicar
-# es un acto explícito y el tag es la forma de expresarlo.
+# Prepara en npm la versión de un tag `vX.Y.Z` cuando se empuja ese tag. No corre
+# en `main`: publicar es un acto explícito y el tag es la forma de expresarlo.
 #
-# Requisito único: un secreto `NPM_TOKEN` en el repositorio, con un token de
-# automatización de npm (Settings → Secrets and variables → Actions).
+# No usa tokens: npm confía en este workflow por Trusted Publisher (OIDC),
+# configurado en npmjs.com → vue-tablekit → Settings con el permiso
+# «npm stage publish» y nada más. El workflow solo deja la versión preparada;
+# se hace pública cuando un maintainer la aprueba con su 2FA en npmjs.com o con
+# `npm stage approve <id>`. Así, aunque alguien entrara al repositorio o a
+# Actions, nada llega a npm sin esa aprobación.
 on:
   push:
     tags:
@@ -12,8 +16,9 @@ on:
 
 permissions:
   contents: read
-  # Necesario para firmar la procedencia del paquete. Es lo que le permite a npm
-  # mostrar desde qué commit y qué workflow salió cada versión publicada.
+  # Con él GitHub entrega la identidad del workflow (OIDC): npm la cambia por la
+  # credencial de corta duración del Trusted Publisher y la usa para firmar la
+  # procedencia, que muestra desde qué commit y qué workflow salió cada versión.
   id-token: write
 
 jobs:
@@ -25,9 +30,9 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
+          # `npm stage` pide npm 11.15 o más nuevo y Node 22.14 o más nuevo.
           node-version: '24'
           cache: npm
-          # Escribe el .npmrc que hace que `npm publish` use NODE_AUTH_TOKEN.
           registry-url: 'https://registry.npmjs.org'
 
       # El tag y la versión del paquete tienen que decir lo mismo. Publicar
@@ -45,15 +50,14 @@ jobs:
       - name: Install
         run: npm ci
 
-      # Tipos, tests, formato y build de la librería. `npm publish` volvería a
-      # correr los tipos y los tests por `prepublishOnly`, pero que el filtro
+      # Tipos, tests, formato y build de la librería. `npm stage publish` volvería
+      # a correr los tipos y los tests por `prepublishOnly`, pero que el filtro
       # esté acá arriba hace que el log diga qué falló antes de tocar el registro.
       - name: Verify
         run: npm run verify
 
-      # `--provenance` exige que el paquete sea público y que el repositorio
-      # también lo sea. En un repositorio privado hay que quitar el flag.
-      - name: Publish
-        run: npm publish --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # Deja la versión esperando aprobación; no la hace pública. `--provenance`
+      # exige que el paquete y el repositorio sean públicos: en un repositorio
+      # privado hay que quitar el flag.
+      - name: Stage publish
+        run: npm stage publish --provenance
