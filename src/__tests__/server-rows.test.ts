@@ -382,6 +382,28 @@ describe('modo servidor — cómo se ve un hueco', () => {
 
     harness.unmount()
   })
+
+  it('pone la clave de la fila que llega donde estaba su marcador', async () => {
+    const harness = await mountServer()
+    // El marcador no tiene de quién leer la clave.
+    for (const row of placeholderRows(harness)) {
+      expect(row.dataset.rowKey ?? '').toBe('')
+    }
+
+    await harness.wrapper.setProps({ rows: fill(emptyRows(), 0, 50) })
+    await harness.flush()
+
+    // Es el mismo nodo en la misma posición: lo único que cambió es que ahora
+    // hay fila, y la clave tiene que decir cuál. Quien resuelva un clic por
+    // `data-row-key` no encontraba ninguna.
+    const row = harness.canvas.querySelector<HTMLElement>('.dt-row[data-row-key="3"]')
+    expect(row?.textContent).toContain('Fila 3')
+    expect(harness.canvas.querySelectorAll('.dt-row:not([hidden])[data-row-key=""]')).toHaveLength(
+      0,
+    )
+
+    harness.unmount()
+  })
 })
 
 describe('modo servidor — el marcador y las columnas ancladas', () => {

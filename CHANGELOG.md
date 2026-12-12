@@ -7,6 +7,17 @@ Mientras la versión mayor sea `0`, un cambio incompatible sube la **minor**. La
 como pública es exactamente la que exporta [`src/index.ts`](./src/index.ts): lo que está bajo
 `internal/` y los composables pueden cambiar en cualquier versión sin aviso.
 
+## [Sin publicar]
+
+### Corregido
+
+- **`data-row-key` ya no se queda con la fila anterior.** La clave se escribía solo cuando el nodo
+  cambiaba de posición, así que no se enteraba cuando OTRA fila ocupaba la misma: en modo servidor,
+  la fila que llega donde estaba su marcador quedaba sin clave, y con un `rows` nuevo —otro orden,
+  otra página, una fila menos— el nodo seguía con la clave de la que estaba antes. Quien resolviera
+  un clic por `data-row-key` abría otra fila, o ninguna. Ahora la clave se resuelve en cada pintado y
+  solo se escribe en el DOM cuando cambió: una fila que se queda donde está sigue sin escribir nada.
+
 ## [0.6.0] — 2026-09-30
 
 Sube la **minor** porque cambia tipos públicos —`EditSource` suma `'fillDown'` y

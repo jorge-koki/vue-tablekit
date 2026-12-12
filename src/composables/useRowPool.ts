@@ -709,7 +709,8 @@ export function useRowPool<TRow extends Record<string, unknown>>(
     // representar durante la ventana que va desde aquí hasta el próximo pintado.
     // El pintado siguiente recalcula el slot de cada fila y repinta lo que
     // efectivamente cambió; `setRowKey` y `setRowAriaIndex` tienen su propio
-    // caché, así que una fila que conserva su índice no vuelve a escribir.
+    // caché, así que una fila que conserva su índice y su clave no vuelve a
+    // escribir.
     for (const node of rows) node.__dtRowIndex = UNPAINTED_ROW_INDEX
   }
 
@@ -932,16 +933,22 @@ export function useRowPool<TRow extends Record<string, unknown>>(
       setRowOffset(rowNode, rowTop)
       setRowHeight(rowNode, rowMetrics.sizeOf(rowIndex), rowMetrics.variable)
       setRowStripe(rowNode, striped)
-      // La identidad de una fila pintada son sus DOS índices. Sin grupos el
+      // La posición de una fila pintada son sus DOS índices. Sin grupos el
       // segundo es redundante; con grupos, expandir o colapsar corre las filas de
-      // abajo sin cambiar su posición visible, y comparar solo la posición
-      // dejaría `data-row-key` apuntando a la fila anterior.
+      // abajo sin cambiar su posición visible.
       if (rowNode.__dtRowIndex !== rowIndex || rowNode.__dtSourceRowIndex !== sourceRowIndex) {
         rowNode.__dtRowIndex = rowIndex
         rowNode.__dtSourceRowIndex = sourceRowIndex
-        setRowKey(rowNode, state.resolveRowKey(row, sourceRowIndex))
         setRowAriaIndex(rowNode, rowIndex, headerRows)
       }
+      // La clave, en cambio, es de la FILA y no de la posición: se resuelve en
+      // cada pintado y `setRowKey` solo escribe si cambió. Atarla a los índices
+      // la dejaba vieja cada vez que otra fila ocupa la misma posición: la fila
+      // del servidor que llega donde estaba su marcador (que la deja vacía), o un
+      // `rows` nuevo con otro orden, otra página o una fila menos (que la deja
+      // apuntando a la fila que estaba antes). Quien resuelva un clic por
+      // `data-row-key` abriría otra fila, o ninguna.
+      setRowKey(rowNode, state.resolveRowKey(row, sourceRowIndex))
 
       // Las filas de datos de un `treegrid` cuelgan un nivel por debajo del
       // último grupo. Es un número constante mientras no cambie la agrupación,
